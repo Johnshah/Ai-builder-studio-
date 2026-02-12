@@ -3,38 +3,36 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Builder Studio - Create Apps with AI</title>
+    <title>OpenRouter AI Builder - Create Apps Instantly</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     fontFamily: {
                         sans: ['Inter', 'sans-serif'],
-                        display: ['Space Grotesk', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
                     },
                     animation: {
                         'gradient-x': 'gradient-x 15s ease infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
                         'float': 'float 6s ease-in-out infinite',
-                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                        'spin-slow': 'spin 8s linear infinite',
+                        'typing': 'typing 1s infinite',
                     },
                     keyframes: {
                         'gradient-x': {
-                            '0%, 100%': {
-                                'background-size': '200% 200%',
-                                'background-position': 'left center'
-                            },
-                            '50%': {
-                                'background-size': '200% 200%',
-                                'background-position': 'right center'
-                            },
+                            '0%, 100%': { 'background-position': '0% 50%' },
+                            '50%': { 'background-position': '100% 50%' },
                         },
                         'float': {
                             '0%, 100%': { transform: 'translateY(0)' },
-                            '50%': { transform: 'translateY(-20px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        'typing': {
+                            '0%, 100%': { opacity: 1 },
+                            '50%': { opacity: 0.5 },
                         }
                     }
                 }
@@ -42,53 +40,335 @@
         }
     </script>
     <style>
+        body {
+            background: #0a0a0a;
+            color: #ffffff;
+        }
         .glass-panel {
             background: rgba(255, 255, 255, 0.03);
             backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.08);
         }
-        .neon-glow {
-            box-shadow: 0 0 20px rgba(139, 92, 246, 0.5), 0 0 40px rgba(59, 130, 246, 0.3);
+        .code-editor {
+            background: #0d1117;
+            font-family: 'JetBrains Mono', monospace;
         }
-        .code-preview {
-            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+        .line-numbers {
+            color: #484f58;
+            text-align: right;
+            padding-right: 1rem;
+            user-select: none;
+        }
+        .preview-frame {
+            background: white;
+            border: none;
+        }
+        .streaming-cursor::after {
+            content: '▋';
+            animation: blink 1s infinite;
+            color: #58a6ff;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
         }
         .gradient-text {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #ff006e 0%, #8338ec 50%, #3a86ff 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
-        .input-glow:focus {
-            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.3);
+        .neon-border {
+            box-shadow: 0 0 20px rgba(131, 56, 236, 0.3), inset 0 0 20px rgba(131, 56, 236, 0.1);
         }
         .tab-active {
-            background: linear-gradient(90deg, #8b5cf6 0%, #3b82f6 100%);
+            background: linear-gradient(90deg, #ff006e 0%, #8338ec 100%);
         }
-        .preview-container {
-            background-image: 
-                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-            background-size: 20px 20px;
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d1117;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #30363d;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #58a6ff;
+        }
+        .diff-add {
+            background: rgba(46, 160, 67, 0.2);
+            border-left: 3px solid #3fb950;
+        }
+        .diff-remove {
+            background: rgba(248, 81, 73, 0.2);
+            border-left: 3px solid #f85149;
         }
     </style>
 </head>
-<body class="bg-slate-950 text-white min-h-screen font-sans overflow-x-hidden">
+<body class="h-screen overflow-hidden flex flex-col bg-[#0a0a0a]">
 
-    <!-- Animated Background -->
-    <div class="fixed inset-0 z-0 pointer-events-none">
-        <div class="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-violet-900/20 via-slate-950 to-blue-900/20 animate-gradient-x"></div>
-        <div class="absolute top-20 left-20 w-72 h-72 bg-violet-600/30 rounded-full blur-3xl animate-float"></div>
-        <div class="absolute bottom-20 right-20 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl animate-float" style="animation-delay: 2s;"></div>
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-indigo-600/10 rounded-full blur-3xl animate-pulse-slow"></div>
+    <!-- Header -->
+    <header class="h-14 border-b border-white/10 bg-[#0d1117] flex items-center justify-between px-4 shrink-0 z-50">
+        <div class="flex items-center space-x-4">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-pink-500 to-violet-600 flex items-center justify-center">
+                <i class="fas fa-bolt text-white text-sm"></i>
+            </div>
+            <span class="font-bold text-lg tracking-tight">OpenRouter<span class="text-violet-400">Builder</span></span>
+            <div class="h-6 w-px bg-white/10 mx-4"></div>
+            <div class="flex items-center space-x-2 text-sm text-gray-400">
+                <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                <span>OpenRouter Connected</span>
+            </div>
+        </div>
+        
+        <div class="flex items-center space-x-3">
+            <button onclick="toggleSettings()" class="px-3 py-1.5 rounded-md hover:bg-white/5 text-gray-400 hover:text-white transition-colors text-sm flex items-center space-x-2">
+                <i class="fas fa-key"></i>
+                <span>API Key</span>
+            </button>
+            <button onclick="showHistory()" class="px-3 py-1.5 rounded-md hover:bg-white/5 text-gray-400 hover:text-white transition-colors text-sm flex items-center space-x-2">
+                <i class="fas fa-history"></i>
+                <span>History</span>
+            </button>
+            <div class="h-6 w-px bg-white/10"></div>
+            <button onclick="deployApp()" class="px-4 py-1.5 rounded-md bg-green-600/20 text-green-400 hover:bg-green-600/30 border border-green-600/30 text-sm font-medium transition-all flex items-center space-x-2">
+                <i class="fas fa-rocket"></i>
+                <span>Deploy</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="flex-1 flex overflow-hidden">
+        
+        <!-- Left Sidebar - Chat/Prompt -->
+        <aside class="w-80 border-r border-white/10 bg-[#0d1117] flex flex-col shrink-0">
+            <!-- Model Selector -->
+            <div class="p-4 border-b border-white/10">
+                <label class="text-xs text-gray-500 uppercase font-semibold mb-2 block">AI Model</label>
+                <select id="modelSelect" class="w-full bg-[#161b22] border border-white/10 rounded-lg px-3 py-2 text-sm text-gray-300 focus:outline-none focus:border-violet-500 transition-colors">
+                    <option value="anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet</option>
+                    <option value="openai/gpt-4o">GPT-4o</option>
+                    <option value="google/gemini-pro-1.5">Gemini Pro 1.5</option>
+                    <option value="meta-llama/llama-3.1-405b">Llama 3.1 405B</option>
+                    <option value="mistralai/mistral-large">Mistral Large</option>
+                    <option value="deepseek/deepseek-coder">DeepSeek Coder</option>
+                </select>
+            </div>
+
+            <!-- Chat History -->
+            <div id="chatContainer" class="flex-1 overflow-y-auto p-4 space-y-4">
+                <div class="text-center text-gray-500 text-sm py-8">
+                    <i class="fas fa-sparkles text-2xl mb-2 text-violet-500"></i>
+                    <p>Start building your app</p>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 border-t border-white/10 bg-[#0d1117]">
+                <div class="relative">
+                    <textarea id="promptInput" rows="3" class="w-full bg-[#161b22] border border-white/10 rounded-lg px-3 py-2 pr-10 text-sm text-gray-300 placeholder-gray-600 focus:outline-none focus:border-violet-500 resize-none" placeholder="Build a todo app with dark mode..."></textarea>
+                    <button onclick="sendPrompt()" id="sendBtn" class="absolute bottom-2 right-2 p-1.5 rounded-md bg-violet-600 hover:bg-violet-500 text-white transition-colors">
+                        <i class="fas fa-paper-plane text-xs"></i>
+                    </button>
+                </div>
+                <div class="flex justify-between items-center mt-2 text-xs text-gray-500">
+                    <span>Shift + Enter for new line</span>
+                    <span id="tokenCount">0 tokens</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center - Code Editor -->
+        <main class="flex-1 flex flex-col min-w-0 bg-[#0d1117]">
+            <!-- Editor Tabs -->
+            <div class="h-10 bg-[#161b22] border-b border-white/10 flex items-center px-2 space-x-1 overflow-x-auto">
+                <button onclick="switchFile('App.jsx')" id="tab-App.jsx" class="px-4 py-2 text-sm rounded-t-lg bg-[#0d1117] text-violet-400 border-t-2 border-violet-500 flex items-center space-x-2 min-w-fit">
+                    <i class="fab fa-react text-blue-400"></i>
+                    <span>App.jsx</span>
+                </button>
+                <button onclick="switchFile('style.css')" id="tab-style.css" class="px-4 py-2 text-sm rounded-t-lg text-gray-400 hover:text-gray-300 hover:bg-white/5 flex items-center space-x-2 min-w-fit">
+                    <i class="fab fa-css3 text-blue-500"></i>
+                    <span>style.css</span>
+                </button>
+                <button onclick="switchFile('package.json')" id="tab-package.json" class="px-4 py-2 text-sm rounded-t-lg text-gray-400 hover:text-gray-300 hover:bg-white/5 flex items-center space-x-2 min-w-fit">
+                    <i class="fab fa-node-js text-green-500"></i>
+                    <span>package.json</span>
+                </button>
+                <div class="flex-1"></div>
+                <button onclick="formatCode()" class="px-3 py-1.5 text-xs text-gray-400 hover:text-white transition-colors" title="Format Code">
+                    <i class="fas fa-magic"></i>
+                </button>
+            </div>
+
+            <!-- Editor Content -->
+            <div class="flex-1 flex overflow-hidden relative">
+                <!-- Line Numbers -->
+                <div id="lineNumbers" class="w-12 bg-[#0d1117] border-r border-white/10 py-4 text-sm font-mono line-numbers overflow-hidden shrink-0">
+                    1
+                </div>
+                
+                <!-- Code Area -->
+                <div class="flex-1 relative overflow-auto">
+                    <pre id="codeEditor" class="code-editor w-full h-full p-4 text-sm font-mono text-gray-300 outline-none whitespace-pre-wrap" contenteditable="true" oninput="handleCodeChange()" onkeydown="handleKeyDown(event)"></pre>
+                    
+                    <!-- Streaming Indicator -->
+                    <div id="streamingIndicator" class="hidden absolute bottom-4 right-4 px-3 py-1.5 rounded-full bg-violet-600/20 border border-violet-600/30 text-violet-400 text-xs flex items-center space-x-2">
+                        <div class="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse"></div>
+                        <span>AI is coding...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Terminal -->
+            <div class="h-32 bg-[#161b22] border-t border-white/10 flex flex-col shrink-0">
+                <div class="flex items-center justify-between px-4 py-2 bg-[#0d1117] border-b border-white/10">
+                    <div class="flex items-center space-x-4 text-xs">
+                        <button class="text-violet-400 font-medium">Terminal</button>
+                        <button class="text-gray-500 hover:text-gray-300">Output</button>
+                        <button class="text-gray-500 hover:text-gray-300">Problems</button>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="clearTerminal()" class="text-gray-500 hover:text-white text-xs">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="terminal" class="flex-1 p-3 font-mono text-xs text-gray-400 overflow-y-auto space-y-1">
+                    <div class="text-green-400">➜  project@latest ready</div>
+                    <div class="text-gray-500">Waiting for changes...</div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Sidebar - Preview -->
+        <aside class="w-[45%] border-l border-white/10 bg-white flex flex-col shrink-0">
+            <!-- Preview Toolbar -->
+            <div class="h-10 bg-[#f6f8fa] border-b border-gray-200 flex items-center justify-between px-3">
+                <div class="flex items-center space-x-2">
+                    <div class="flex space-x-1">
+                        <div class="w-2.5 h-2.5 rounded-full bg-red-400"></div>
+                        <div class="w-2.5 h-2.5 rounded-full bg-yellow-400"></div>
+                        <div class="w-2.5 h-2.5 rounded-full bg-green-400"></div>
+                    </div>
+                    <div class="ml-3 px-3 py-1 bg-white rounded-md border border-gray-200 text-xs text-gray-600 flex items-center space-x-2 w-64">
+                        <i class="fas fa-lock text-gray-400 text-[10px]"></i>
+                        <span class="truncate">localhost:3000</span>
+                        <button onclick="refreshPreview()" class="ml-auto text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-redo text-[10px]"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="setDevice('mobile')" class="p-1.5 rounded hover:bg-gray-200 text-gray-600" title="Mobile">
+                        <i class="fas fa-mobile-alt text-xs"></i>
+                    </button>
+                    <button onclick="setDevice('tablet')" class="p-1.5 rounded hover:bg-gray-200 text-gray-600" title="Tablet">
+                        <i class="fas fa-tablet-alt text-xs"></i>
+                    </button>
+                    <button onclick="setDevice('desktop')" class="p-1.5 rounded bg-gray-200 text-gray-900" title="Desktop">
+                        <i class="fas fa-desktop text-xs"></i>
+                    </button>
+                    <div class="w-px h-4 bg-gray-300 mx-1"></div>
+                    <button onclick="openInNewTab()" class="p-1.5 rounded hover:bg-gray-200 text-gray-600" title="Open in New Tab">
+                        <i class="fas fa-external-link-alt text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Preview Frame -->
+            <div class="flex-1 bg-gray-100 relative overflow-hidden flex items-center justify-center p-4">
+                <div id="previewContainer" class="w-full h-full bg-white rounded-lg shadow-2xl overflow-hidden transition-all duration-300">
+                    <iframe id="previewFrame" class="w-full h-full border-0"></iframe>
+                </div>
+                
+                <!-- Preview Loading -->
+                <div id="previewLoading" class="hidden absolute inset-0 bg-white/90 flex items-center justify-center">
+                    <div class="flex flex-col items-center space-y-3">
+                        <div class="w-8 h-8 border-2 border-violet-600 border-t-transparent rounded-full animate-spin"></div>
+                        <span class="text-sm text-gray-600">Building...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preview Console -->
+            <div class="h-24 bg-[#0d1117] border-t border-white/10 overflow-y-auto p-2 font-mono text-xs">
+                <div id="consoleLogs" class="space-y-1">
+                    <div class="text-gray-500 italic">Console ready...</div>
+                </div>
+            </div>
+        </aside>
     </div>
 
-    <!-- Navigation -->
-    <nav class="relative z-50 border-b border-white/10 bg-slate-950/50 backdrop-blur-xl">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
-                <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-blue-600 flex items-center justify-center neon-glow">
-                        <i class="fas fa-cube text-white text-xl"></i>
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl p-6 max-w-md w-full border border-white/10 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="font-bold text-xl">OpenRouter Settings</h3>
+                <button onclick="toggleSettings()" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">OpenRouter API Key</label>
+                    <div class="relative">
+                        <input type="password" id="apiKey" class="w-full bg-[#161b22] border border-white/10 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-violet-500 transition-colors font-mono" placeholder="sk-or-v1-...">
+                        <button onclick="toggleKeyVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">Get your key from <a href="https://openrouter.ai/keys" target="_blank" class="text-violet-400 hover:underline">openrouter.ai</a></p>
+                </div>
+
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">Site URL (for rankings)</label>
+                    <input type="text" id="siteUrl" class="w-full bg-[#161b22] border border-white/10 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-violet-500 transition-colors" placeholder="https://your-site.com">
+                </div>
+
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">Site Name</label>
+                    <input type="text" id="siteName" class="w-full bg-[#161b22] border border-white/10 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-violet-500 transition-colors" placeholder="My AI Builder">
+                </div>
+
+                <div class="pt-4 flex space-x-3">
+                    <button onclick="saveSettings()" class="flex-1 bg-violet-600 hover:bg-violet-500 text-white font-medium py-2.5 rounded-lg transition-colors">
+                        Save Settings
+                    </button>
+                    <button onclick="testConnection()" class="px-4 py-2.5 rounded-lg border border-white/10 hover:bg-white/5 text-gray-300 transition-colors">
+                        Test
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="historyModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl p-6 max-w-2xl w-full max-h-[80vh] flex flex-col border border-white/10">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-xl">Generation History</h3>
+                <button onclick="closeHistory()" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="historyList" class="flex-1 overflow-y-auto space-y-2">
+                <!-- History items will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        let currentFile = 'App.jsx';
+        let files = {
+            'App.jsx': '// Start by typing your prompt or click "New App" to generate code\n\nexport default function App() {\n  return (\n    <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">\n      <h1 className="text-4xl font-bold">Ready to build</h1>\n    </div>\n  );\n}',
+            'style.css': '/* Styles will be generated here */\n\nbody {\n  margin: 0;\n  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;\n}',
+            'package.json': '{\n  "name":                         <i class="fas fa-cube text-white text-xl"></i>
                     </div>
                     <span class="font-display font-bold text-xl tracking-tight">AI Builder Studio</span>
                 </div>
